@@ -1,10 +1,10 @@
-# Scope
+# BGL-CVE
 
 Public dashboard for NVD publications from 1 January 2026 Eastern time. Search descriptions, CVE IDs and CWE IDs. CISA KEV is a separate indicator of known exploitation. NVD publication may lag disclosure.
 
 ## Publish
 
-Use a new public repository on main. Under Settings → Pages choose GitHub Actions. In Actions → Update Scope choose Run workflow. Confirm the default site works before adding a custom domain. Verify ownership through GitHub account settings → Pages using the provided TXT record. Then save the hostname in repository Settings → Pages, point the subdomain CNAME at the owner's github.io host and enable Enforce HTTPS after the certificate is ready. Remove the DNS record before ever detaching the domain.
+Use a new public repository on main. Under Settings → Pages choose GitHub Actions. In Actions → Update BGL-CVE choose Run workflow. Confirm the default site works before adding a custom domain. Verify ownership through GitHub account settings → Pages using the provided TXT record. Then save the hostname in repository Settings → Pages, point the subdomain CNAME at the owner's github.io host and enable Enforce HTTPS after the certificate is ready. Remove the DNS record before ever detaching the domain.
 
 ## Operations
 
