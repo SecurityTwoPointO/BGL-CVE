@@ -59,6 +59,11 @@ td button:hover{text-decoration:underline}
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23c8d7ea' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
  background-size:16px;background-repeat:no-repeat;background-position:right 6px center
 }
+dialog{max-height:88dvh}
+.intel{display:grid;gap:6px;padding:14px;background:#221e36;border:1px solid #503c71;border-radius:10px;font-size:13px;line-height:1.45;color:#d7d3ed}
+.intel .exploited{font-size:15px;gap:7px}
+.intel b{color:#f5f2ff}
+@media(max-width:460px){dialog{padding:16px}dialog p{margin:12px 0}}
 </style>
 <header><nav><span class="brand flex"><svg width="33" height="36" viewBox="0 0 36 36" fill="none" stroke="#52e1c7" stroke-width="3"><path d="M18 2 32 7V17Q32 27 18 34Q4 27 4 17V7Z M11 17l5 5 10-11"/></svg>BGL-CVE</span><button class=on id=home>Overview</button><button id=info>Sources</button><span class="badge right" id=status>Loading feeds</span></nav></header>
 <main><div class=line><div><h1>CVE Monitor</h1><p id=when>NVD publications since Jan 1, 2026</p><p id=updated></p></div><button class=primary id=refresh disabled><svg width=17 height=17 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2M3 14a9 9 0 0 0 17 2"/></svg>Reload</button></div><div id=notice role=status>Loading recent records…</div>
@@ -181,11 +186,37 @@ function draw(){
 let n=filtered.length,t=Math.max(1,Math.ceil(n/25));page=Math.min(t-1,page);let i=page*25
 $('results').textContent=n?fmt(i+1)+'–'+fmt(Math.min(i+25,n))+' of '+fmt(n)+' records':'No matching records. Try another filter.'
 $('pages').textContent='Page '+fmt(page+1)+' of '+fmt(t);$('prev').disabled=!page;$('next').disabled=page>=t-1
-$('rows').innerHTML=filtered.slice(i,i+25).map(([id,d,s,v,k,desc],j)=>'<tr><td><button onclick="detail('+(i+j)+')">'+id+'</button></td><td><div class=desc>'+esc(desc)+'</div></td><td>'+tag(filtered[i+j])+'</td><td>'+day(d)+' '+d.slice(0,4)+'</td><td>'+(k?'<strong class=exploited title="CISA Known Exploited Vulnerabilities"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM12 7v6m0 2v2"/></svg>Exploited</strong>':'—')+'</td></tr>').join('')
+$('rows').innerHTML=filtered.slice(i,i+25).map(([id,d,s,v,k,desc],j)=>'<tr><td><button onclick="detail('+(i+j)+')">'+id+'</button></td><td><div class=desc>'+esc(desc)+'</div></td><td>'+tag(filtered[i+j])+'</td><td>'+day(d)+' '+d.slice(0,4)+'</td><td>'+(k?exploitBadge:'—')+'</td></tr>').join('')
 }
 function show(t,h){$('title').textContent=t;$('bodyText').innerHTML=h;$('modal').showModal()}
-function detail(i){let r=filtered[i];show(r[0],'<p>'+tag(r)+' '+(r[3]?'CVSS v'+esc(r[3]):'')+' · Published '+r[1]+' ET</p><p>'+esc(r[5])+'</p><p>'+esc(r[6]||'No CWE supplied')+'<br>'+(r[4]?'Added to CISA KEV on '+r[4]:'No match in the current KEV snapshot')+'</p><a target=_blank rel=noopener href="https://nvd.nist.gov/vuln/detail/'+r[0]+'">View NVD record ↗</a> &nbsp; <a target=_blank rel=noopener href="https://www.cve.org/CVERecord?id='+r[0]+'">CVE.org ↗</a>')}
-$('info').onclick=()=>show('Sources and coverage','<p>Data comes from <a href="https://nvd.nist.gov/vuln/data-feeds" target=_blank>NVD feeds</a> and the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Checks run every two hours. Last update shows when this dashboard first started tracking additions or last detected new CVE IDs. Score changes and KEV updates do not reset it. NVD publication may follow the initial disclosure. Dates use Eastern time. Rejected records are excluded. Feeds can lag and change.</p><p>CVSS prioritizes v4.0, 3.1, 3.0 then 2.0, preferring the primary assessment within a version. Missing scores remain unscored. A dash indicates no match in the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Exploitation may still occur.</p><p>Search matches text in IDs, descriptions and CWE identifiers. Technology filters match names and aliases in NVD descriptions. Results can include third-party integrations and may miss products that are not named. Charts and totals show the entire loaded dataset. Filters apply to the list.</p>')
+const exploitBadge='<strong class=exploited title="CISA Known Exploited Vulnerabilities"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l9 4v6q-1 7-9 10-8-3-9-10V6zM12 7v6m0 2v2"/></svg>Exploited</strong>'
+// Only add aliases or attribution supported by the linked report for this exact CVE.
+const reports={
+ 'CVE-2026-151754':{source:'Barracuda advisory',url:'https://trust.barracuda.com/security/cve-2026-151754'},
+ 'CVE-2026-22769':{group:'UNC6201',source:'Mandiant / Google Threat Intelligence',url:'https://cloud.google.com/blog/topics/threat-intelligence/unc6201-exploiting-dell-recoverpoint-zero-day'},
+ 'CVE-2026-31431':{alias:'Copy Fail',source:'Red Hat bulletin',url:'https://access.redhat.com/security/vulnerabilities/RHSB-2026-002'}
+}
+function exploitation(r){
+ if(!r[4])return '<p>No matching CISA KEV entry. Exploitation is still possible.</p>'
+ const report=reports[r[0]]||{}
+ return `<div class="intel">
+  <div>${exploitBadge.replace('Exploited</strong>','Exploited in the wild</strong>')}</div>
+  ${r[7]?'<b>'+esc(r[7])+'</b>':''}
+  <div><a target="_blank" rel="noopener" href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=${r[0]}">CISA KEV</a> · Added ${esc(r[4])}</div>
+  <div>Ransomware use · ${r[8]==='Known'?'Confirmed by CISA':'Unknown'}</div>
+  ${report.alias?'<div>Vulnerability alias · <b>'+esc(report.alias)+'</b></div>':''}
+  <div>Threat group · ${report.group?'<b>'+esc(report.group)+'</b>':'Not identified in linked sources'}</div>
+  ${report.url?'<a target="_blank" rel="noopener" href="'+report.url+'">'+esc(report.source)+' ↗</a>':''}
+ </div>`
+}
+function detail(i){
+ const r=filtered[i]
+ show(r[0],`<p>${tag(r)} ${r[3]?'CVSS v'+esc(r[3]):''} · Published ${r[1]} ET</p>
+ ${r[4]?exploitation(r):''}<p>${esc(r[5])}</p><p>${esc(r[6]||'No CWE supplied')}</p>
+ ${r[4]?'':exploitation(r)}
+ <a target=_blank rel=noopener href="https://nvd.nist.gov/vuln/detail/${r[0]}">View NVD record ↗</a> &nbsp; <a target=_blank rel=noopener href="https://www.cve.org/CVERecord?id=${r[0]}">CVE.org ↗</a>`)
+}
+$('info').onclick=()=>show('Sources and coverage','<p>Data comes from <a href="https://nvd.nist.gov/vuln/data-feeds" target=_blank>NVD feeds</a> and the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. CISA KEV provides evidence of exploitation and reports known ransomware use. Group names and aliases are manually sourced for selected CVEs. Checks run every two hours. Last update shows when this dashboard first started tracking additions or last detected new CVE IDs. Score changes and KEV updates do not reset it. NVD publication may follow the initial disclosure. Dates use Eastern time. Rejected records are excluded. Feeds can lag and change.</p><p>CVSS prioritizes v4.0, 3.1, 3.0 then 2.0, preferring the primary assessment within a version. Missing scores remain unscored. A dash indicates no match in the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Exploitation may still occur.</p><p>Search matches text in IDs, descriptions and CWE identifiers. Technology filters match names and aliases in NVD descriptions. Results can include third-party integrations and may miss products that are not named. Charts and totals show the entire loaded dataset. Filters apply to the list.</p>')
 $('closeBtn').onclick=()=>$('modal').close()
 function focusList(n,j){$('q').value='';$('period').value=n===1?'today':'';$('sev').value=n===2?'Critical':names[j]||'';$('ex').value=n===3?'k':'';$('order').selectedIndex=0;selectTech(n?tech.value:'');if(n)$('list').scrollIntoView()}
 $('reset').onclick=()=>focusList(0);$('home').onclick=()=>{focusList(0);scrollTo(0,0)}

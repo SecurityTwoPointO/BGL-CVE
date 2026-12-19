@@ -49,11 +49,14 @@ else:
 update('recent')
 update('modified')
 catalog=json.loads(download('kev'))
-kev={v['cveID']:v['dateAdded'] for v in catalog['vulnerabilities']}
+kev={v['cveID']:v for v in catalog['vulnerabilities']}
 if len(kev)!=catalog['count'] or len(kev)<1000 or len(D)<100000:raise ValueError('Incomplete snapshot')
 groups={}
 for r in sorted(D.values(),key=lambda r:(r[1],r[2] or -1,r[0]),reverse=True):
- r[4]=kev.get(r[0],'')
+ entry=kev.get(r[0])
+ r[4]=entry['dateAdded'] if entry else ''
+ if entry:
+  r=r[:7]+[entry['vulnerabilityName'],entry.get('knownRansomwareCampaignUse','Unknown')]
  groups.setdefault(r[1][:7],[]).append(r)
 stamp=now.strftime('%Y%m%d%H%M')
 for key,rows in groups.items():
