@@ -59,6 +59,37 @@ stamp=now.strftime('%Y%m%d%H%M')
 for key,rows in groups.items():
  (out/(key+'.json')).write_text(json.dumps(rows,ensure_ascii=False,separators=(',',':')))
 meta=dict(stamp=stamp,date=today,time=now.strftime('%b %d, %Y · %I:%M %p ET'),kev=catalog['dateReleased'][:10],months=list(groups),total=len(D))
+# Keep the discovery clock tied to published IDs, independently of build time.
+def previous_state():
+ if fixture:
+  path=out/'discovery.json'
+  return json.loads(path.read_text()) if path.exists() else None
+ site='https://securitytwopointo.github.io/BGL-CVE/'
+ def read(name):
+  for attempt in range(4):
+   try:
+    with urllib.request.urlopen(site+name+'?v='+stamp,timeout=45) as response:
+     return json.load(response)
+   except (OSError,ValueError):
+    if attempt==3:raise
+    time.sleep(5*(attempt+1))
+ # The first deployment upgrades an existing status file without a discovery clock.
+ status=read('status.json')
+ if 'lastNew' not in status:return None
+ state=read('discovery.json')
+ if state['lastNew']!=status['lastNew'] or len(state['ids'])<status['total']:
+  raise ValueError('Inconsistent discovery snapshot')
+ return state
+
+def discovery_state(previous,ids,checked):
+ seen=set(previous['ids']) if previous else set()
+ changed=not seen.issuperset(ids)
+ seen.update(ids)
+ return dict(lastNew=checked if changed or not previous else previous['lastNew'],ids=sorted(seen))
+
+state=discovery_state(previous_state(),D,meta['time'])
+meta['lastNew']=state['lastNew']
+(out/'discovery.json').write_text(json.dumps(state,separators=(',',':')))
 (out/'index.html').write_text(Path('template.html').read_text().replace('SITE_META',json.dumps(meta)))
 (out/'status.json').write_text(json.dumps(meta))
 print(meta)
