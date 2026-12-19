@@ -53,9 +53,15 @@ td button:hover{text-decoration:underline}
  #rows td:nth-child(4){margin:0;color:#a7b8cd}
  #rows td:last-child{justify-self:end}
 }
+#more{
+ -webkit-appearance:none;appearance:none;text-align:center;text-align-last:center;
+ padding-inline:18px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23c8d7ea' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+ background-size:16px;background-repeat:no-repeat;background-position:right 6px center
+}
 </style>
 <header><nav><span class="brand flex"><svg width="33" height="36" viewBox="0 0 36 36" fill="none" stroke="#52e1c7" stroke-width="3"><path d="M18 2 32 7V17Q32 27 18 34Q4 27 4 17V7Z M11 17l5 5 10-11"/></svg>BGL-CVE</span><button class=on id=home>Overview</button><button id=info>Sources</button><span class="badge right" id=status>Loading feeds</span></nav></header>
-<main><div class=line><div><h1>Vulnerability dashboard</h1><p id=when>NVD publications since Jan 1, 2026</p><p id=updated></p></div><button class=primary id=refresh disabled><svg width=17 height=17 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2M3 14a9 9 0 0 0 17 2"/></svg>Reload</button></div><div id=notice role=status>Loading recent records…</div>
+<main><div class=line><div><h1>CVE Monitor</h1><p id=when>NVD publications since Jan 1, 2026</p><p id=updated></p></div><button class=primary id=refresh disabled><svg width=17 height=17 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2M3 14a9 9 0 0 0 17 2"/></svg>Reload</button></div><div id=notice role=status>Loading recent records…</div>
 <form class=flex id=find style="margin-top:18px"><input type=search id=q style="width:100%;height:46px;font-size:16px" aria-label=Search placeholder="Search CVEs, products or CWEs"><button class=primary>Search</button></form>
 <div id=quick class=quick role=group aria-label="Technology shortcuts"><select id=more aria-label="More technologies"></select></div>
 <noscript>Search requires JavaScript. Open this website in your browser.</noscript><div class=stats id=stats></div><div class=graphs><section><div class=line><h2>Publication activity</h2><select id=range aria-label="Chart period"><option value=90>Last 90 days</option><option value=30>Last 30 days</option><option value=365>Last 365 days</option></select></div><div class=chart id=chart></div></section><section><h2>Severity breakdown</h2><div class="flex dist"><div class=ring id=ring></div><div style="flex:1;max-width:215px" id=legend></div></div></section></div>
@@ -118,7 +124,7 @@ const technologies={
 }
 const tech=$('tech'),more=$('more'),patterns=new Map(),matches=new Map()
 tech.add(new Option('All technologies',''))
-more.add(new Option('More…',''))
+more.add(new Option('More',''))
 for(const [label,items] of Object.entries(technologies)){
  const group=document.createElement('optgroup')
  group.label=label
@@ -146,7 +152,7 @@ function selectTech(name,jump=false){
   if(selected)shortcut=true
  }
  more.value=shortcut?'':name
- more.options[0].textContent=more.value?'All technologies':'More…'
+ more.options[0].textContent=more.value?'All technologies':'More'
  more.classList.toggle('active',!!more.value)
  filter()
  if(jump)$('list').scrollIntoView()
