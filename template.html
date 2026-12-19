@@ -31,11 +31,26 @@ td button:hover{text-decoration:underline}
  .line.pad{gap:5px;font-size:12px}
  .pad button{padding:10px 7px}
 }
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.quick button,.quick select{font-size:13px;font-weight:600;padding:9px 13px;border:1px solid var(--line);border-radius:9px;color:#c8d7ea;background:#101b2a}
+.quick button:hover,.quick select:hover{border-color:#50877f}
+.quick button[aria-pressed=true],.quick select.active,#tech.active{color:#76efda;background:#123934;border-color:#398b80}
+#tech{max-width:100%}
+@media(max-width:760px){
+ .quick{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+ .quick button,.quick select{min-width:0;width:100%;font-size:12px;justify-content:center;padding:10px 2px}
+ .quick select{text-align:center}
+ .tools h2{width:100%}
+ .tools #tech{font-size:14px;width:100%;padding:10px}
+}
+@media(max-width:365px){.quick{grid-template-columns:1fr 1fr}}
 </style>
 <header><nav><span class="brand flex"><svg width="33" height="36" viewBox="0 0 36 36" fill="none" stroke="#52e1c7" stroke-width="3"><path d="M18 2 32 7V17Q32 27 18 34Q4 27 4 17V7Z M11 17l5 5 10-11"/></svg>BGL-CVE</span><button class=on id=home>Overview</button><button id=info>Sources</button><span class="badge right" id=status>Loading feeds</span></nav></header>
 <main><div class=line><div><h1>Vulnerability dashboard</h1><p id=when>Jan 1 – Dec 18, 2026 · NVD publication dates · Eastern time</p></div><button class=primary id=refresh disabled><svg width=17 height=17 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2M3 14a9 9 0 0 0 17 2"/></svg>Reload</button></div><div id=notice role=status>Loading recent records…</div>
-<form class=flex id=find style="margin-top:18px"><input type=search id=q style="width:100%;height:46px;font-size:16px" aria-label=Search placeholder="Search CVEs, products or CWEs"><button class=primary>Search</button></form><noscript>Search requires JavaScript. Open this website in your browser.</noscript><div class=stats id=stats></div><div class=graphs><section><div class=line><h2>Publication activity</h2><select id=range aria-label="Chart period"><option value=90>Last 90 days</option><option value=30>Last 30 days</option><option value=365>Last 365 days</option></select></div><div class=chart id=chart></div></section><section><h2>Severity breakdown</h2><div class="flex dist"><div class=ring id=ring></div><div style="flex:1;max-width:215px" id=legend></div></div></section></div>
-<section id=list><div class=tools><h2 id=heading>Disclosures</h2><select id=sev aria-label="Severity"><option value="">All severities</option></select><select id=period aria-label="Publication date"><option value="">All dates</option><option value=today>Latest day</option></select><select id=ex aria-label=Exploitation><option value="">All records</option><option value=k>CISA KEV</option></select><button id=reset class=plain>Reset</button></div>
+<form class=flex id=find style="margin-top:18px"><input type=search id=q style="width:100%;height:46px;font-size:16px" aria-label=Search placeholder="Search CVEs, products or CWEs"><button class=primary>Search</button></form>
+<div id=quick class=quick role=group aria-label="Technology shortcuts"><select id=more aria-label="More technologies"></select></div>
+<noscript>Search requires JavaScript. Open this website in your browser.</noscript><div class=stats id=stats></div><div class=graphs><section><div class=line><h2>Publication activity</h2><select id=range aria-label="Chart period"><option value=90>Last 90 days</option><option value=30>Last 30 days</option><option value=365>Last 365 days</option></select></div><div class=chart id=chart></div></section><section><h2>Severity breakdown</h2><div class="flex dist"><div class=ring id=ring></div><div style="flex:1;max-width:215px" id=legend></div></div></section></div>
+<section id=list><div class=tools><h2 id=heading>Disclosures</h2><select id=tech aria-label="Technology"></select><select id=sev aria-label="Severity"><option value="">All severities</option></select><select id=period aria-label="Publication date"><option value="">All dates</option><option value=today>Latest day</option></select><select id=ex aria-label=Exploitation><option value="">All records</option><option value=k>CISA KEV</option></select><button id=reset class=plain>Reset</button></div>
 <div class="line pad"><span id=results class=muted></span><select id=order aria-label=Sort><option>Newest first</option><option>Highest score</option><option>Oldest first</option></select></div>
 <table><colgroup><col width=178><col><col width=135><col width=110><col width=95></colgroup><thead><tr><th>CVE ID</th><th>Description</th><th>Severity</th><th>Published</th><th>CISA KEV</th></tr></thead><tbody id=rows></tbody></table><div class="line pad"><button id=prev>← Previous</button><span id=pages></span><button id=next>Next →</button></div></section>
 <footer>This product uses data from the NVD API but is not endorsed or certified by the NVD. · CISA Known Exploited Vulnerabilities</footer></main>
@@ -55,9 +70,95 @@ let n=Math.min(+$('range').value,1+(Date.parse(end)-Date.parse('2026-01-01'))/86
 $('chart').innerHTML='<svg><defs><linearGradient id=g x2="0" y2="1"><stop stop-color="#2ecfb9" stop-opacity=".36"/><stop offset="1" stop-color="#2ecfb9" stop-opacity=".025"/></linearGradient></defs><g transform="translate(39 0)">'+[0,1,2,3,4].map(i=>'<g transform="translate(0 '+(119-i*27.75)+')"><path d="M0 0H'+w+'" stroke="#304055" stroke-dasharray="3 3"/><text x="-7" y="4" text-anchor="end" font-size="11" fill="#a1b3ca">'+fmt(peak*i/4)+'</text></g>').join('')+'<polygon fill="url(#g)" points="0,119 '+points+' '+w+',119"/><polyline points="'+points+'" stroke="#49dfc8" fill="none" stroke-width="2" stroke-linejoin="round"/></g></svg><div class=ticks>'+[0,1,2,3,4].map(i=>'<span>'+day(days[Math.round((n-1)*i/4)])+'</span>').join('')+'</div><div hidden id=tip></div>'
 $('chart').onpointermove=e=>{let x=e.clientX-$('chart').getBoundingClientRect().left,d=days[Math.max(0,Math.min(n-1,Math.round((x-39)/w*(n-1))))];$('tip').hidden=false;$('tip').style.left=Math.max(0,Math.min(w-94,x))+'px';$('tip').textContent=day(d)+' · '+fmt(counts[d]||0)+' CVEs'};$('chart').onpointerleave=()=>$('tip').hidden=true
 }
+// Match technology mentions, including older product names, in the NVD description.
+const technologies={
+ 'Identity and authentication':{
+  'Active Directory':/\b(?:(?<!azure )active directory|ad ds|ad cs|ad lds|ntds\.dit|domain controllers?)\b/i,
+  'Entra ID':/\b(?:entra|azure (?:active directory|ad)|aad connect)\b/i,
+  'AD FS':/\b(?:active directory federation services|ad fs|microsoft adfs)\b/i,
+  'Kerberos':/\b(?:kerberos|krb5)\b/i,
+  'LDAP':/\b(?:ldaps?|openldap)\b/i,
+  'NTLM':/\b(?:ntlm(?:v?[12])?|ntlmssp)\b/i,
+  'SAML':/\bsaml2?\b/i,
+  'OAuth and OIDC':/\b(?:oauth2?|oidc|openid connect)\b/i,
+  'Okta':/\bokta\b/i
+ },
+ 'Microsoft platforms':{
+  'IIS':/\b(?:iis|internet information (?:services?|server))\b/i,
+  'Exchange':/\b(?:microsoft exchange|exchange (?:server|online))\b/i,
+  'SharePoint':/\bsharepoint\b/i,
+  'Intune':/\bintune\b/i,
+  'Defender':/\b(?:microsoft|windows) defender\b/i,
+  'Windows Server':/\bwindows server\b/i,
+  'Azure':/\bazure\b/i,
+  'SQL Server':/\b(?:microsoft sql server|ms[ -]?sql(?: server)?|azure sql)\b/i,
+  'Microsoft 365':/\b(?:(?:microsoft|office) 365|m365|o365)\b/i,
+  'Outlook':/\b(?:microsoft outlook|outlook (?:for|on|web)|outlook\.com)\b/i,
+  'Hyper-V':/\bhyper-v\b/i
+ },
+ 'Infrastructure and security':{
+  'Palo Alto':/\b(?:palo alto networks|pan-os|globalprotect|cortex xdr)\b/i,
+  'Fortinet':/\b(?:fortinet|fortios|fortigate|forticlient|fortimanager)\b/i,
+  'Cisco':/\bcisco\b/i,
+  'VMware':/\b(?:vmware|vcenter|vsphere|esxi)\b/i,
+  'Citrix':/\b(?:citrix|netscaler)\b/i,
+  'Linux':/\blinux\b/i,
+  'SMB':/\b(?:smb(?:v?[123])?|cifs|samba)\b/i,
+  'Remote Desktop':/\b(?:remote desktop|rdp)\b/i
+ }
+}
+const tech=$('tech'),more=$('more'),patterns=new Map(),matches=new Map()
+tech.add(new Option('All technologies',''))
+more.add(new Option('More…',''))
+for(const [label,items] of Object.entries(technologies)){
+ const group=document.createElement('optgroup')
+ group.label=label
+ for(const [name,re] of Object.entries(items)){
+  patterns.set(name,re)
+  group.append(new Option(name,name))
+ }
+ tech.append(group)
+ more.append(group.cloneNode(true))
+}
+for(const name of ['Active Directory','Entra ID','IIS','Exchange','SharePoint']){
+ const button=document.createElement('button')
+ button.textContent=name
+ button.setAttribute('aria-pressed','false')
+ button.onclick=()=>selectTech(tech.value===name?'':name,true)
+ $('quick').insertBefore(button,more)
+}
+function selectTech(name,jump=false){
+ tech.value=name
+ tech.classList.toggle('active',!!name)
+ let shortcut=false
+ for(const b of $('quick').querySelectorAll('button')){
+  const selected=b.textContent===name
+  b.setAttribute('aria-pressed',String(selected))
+  if(selected)shortcut=true
+ }
+ more.value=shortcut?'':name
+ more.options[0].textContent=more.value?'All technologies':'More…'
+ more.classList.toggle('active',!!more.value)
+ filter()
+ if(jump)$('list').scrollIntoView()
+}
+tech.onchange=()=>selectTech(tech.value)
+more.onchange=()=>selectTech(more.value,true)
+function technologyRows(){
+ const name=tech.value
+ if(!name)return data
+ // Scan only newly loaded months when the archive is still streaming.
+ if(!matches.has(name))matches.set(name,{offset:0,rows:[]})
+ const cache=matches.get(name),re=patterns.get(name)
+ for(;cache.offset<data.length;cache.offset++){
+  const r=data[cache.offset]
+  if(re.test(r[5]))cache.rows.push(r)
+ }
+ return cache.rows
+}
 function filter(){
 let q=$('q').value.trim().toLowerCase(),s=$('sev').value,p=$('period').value,k=$('ex').value
-filtered=data.filter(r=>(!s||names[risk(r)]===s)&&(!k||r[4])&&(!p||r[1].startsWith(p=='today'?end:p))&&(!q||[r[0],r[5],r[6]].some(t=>t.toLowerCase().includes(q))))
+filtered=technologyRows().filter(r=>(!s||names[risk(r)]===s)&&(!k||r[4])&&(!p||r[1].startsWith(p=='today'?end:p))&&(!q||[r[0],r[5],r[6]].some(t=>t.toLowerCase().includes(q))))
 if($('order').selectedIndex===1)filtered.sort((a,b)=>(b[2]??-1)-(a[2]??-1));if($('order').selectedIndex===2)filtered.sort((a,b)=>a[1].localeCompare(b[1]))
 page=0;draw()
 }
@@ -69,9 +170,9 @@ $('rows').innerHTML=filtered.slice(i,i+25).map(([id,d,s,v,k,desc],j)=>'<tr><td><
 }
 function show(t,h){$('title').textContent=t;$('bodyText').innerHTML=h;$('modal').showModal()}
 function detail(i){let r=filtered[i];show(r[0],'<p>'+tag(r)+' '+(r[3]?'CVSS v'+esc(r[3]):'')+' · Published '+r[1]+' ET</p><p>'+esc(r[5])+'</p><p>'+esc(r[6]||'No CWE supplied')+'<br>'+(r[4]?'Added to CISA KEV on '+r[4]:'No match in the current KEV snapshot')+'</p><a target=_blank rel=noopener href="https://nvd.nist.gov/vuln/detail/'+r[0]+'">View NVD record ↗</a> &nbsp; <a target=_blank rel=noopener href="https://www.cve.org/CVERecord?id='+r[0]+'">CVE.org ↗</a>')}
-$('info').onclick=()=>show('Sources and coverage','<p>Data comes from <a href="https://nvd.nist.gov/vuln/data-feeds" target=_blank>NVD feeds</a> and the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Scheduled every two hours. NVD publication may follow the initial disclosure. Dates use Eastern time. Rejected records are excluded. Feeds can lag and change.</p><p>CVSS prioritizes v4.0, 3.1, 3.0 then 2.0, preferring the primary assessment within a version. Missing scores remain unscored. A dash indicates no match in the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Exploitation may still occur.</p><p>Search matches text in IDs, descriptions and CWE identifiers. Charts show the entire loaded dataset. Filters apply to the list.</p>')
+$('info').onclick=()=>show('Sources and coverage','<p>Data comes from <a href="https://nvd.nist.gov/vuln/data-feeds" target=_blank>NVD feeds</a> and the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Scheduled every two hours. NVD publication may follow the initial disclosure. Dates use Eastern time. Rejected records are excluded. Feeds can lag and change.</p><p>CVSS prioritizes v4.0, 3.1, 3.0 then 2.0, preferring the primary assessment within a version. Missing scores remain unscored. A dash indicates no match in the <a href="https://github.com/cisagov/kev-data" target=_blank>CISA KEV catalog</a>. Exploitation may still occur.</p><p>Search matches text in IDs, descriptions and CWE identifiers. Technology filters match names and aliases in NVD descriptions. Results can include third-party integrations and may miss products that are not named. Charts and totals show the entire loaded dataset. Filters apply to the list.</p>')
 $('closeBtn').onclick=()=>$('modal').close()
-function focusList(n,j){$('q').value='';$('period').value=n===1?'today':'';$('sev').value=n===2?'Critical':names[j]||'';$('ex').value=n===3?'k':'';$('order').selectedIndex=0;filter();if(n)$('list').scrollIntoView()}
+function focusList(n,j){$('q').value='';$('period').value=n===1?'today':'';$('sev').value=n===2?'Critical':names[j]||'';$('ex').value=n===3?'k':'';$('order').selectedIndex=0;selectTech(n?tech.value:'');if(n)$('list').scrollIntoView()}
 $('reset').onclick=()=>focusList(0);$('home').onclick=()=>{focusList(0);scrollTo(0,0)}
 for(let id of ['period','sev','order','ex'])$(id).onchange=filter
 $('q').oninput=()=>{clearTimeout(timer);timer=setTimeout(filter,180)}
